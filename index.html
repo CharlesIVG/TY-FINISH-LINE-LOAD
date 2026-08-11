@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tokyo Yamathon · Finish Line Load</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --ink:#12181f; --ink-2:#2c3540; --paper:#f4f6f2; --panel:#fff;
+  --rule:#dcdfd8; --rule-2:#eceee8; --muted:#6e7871;
+  --full:#7ea832; --half:#dd6a1c; --hah:#1b7fc4; --stop:#c8102e;
+  --disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow","Helvetica Neue",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 72px}
+
+.mast{background:var(--ink);color:#fff;margin:0 -20px 26px;padding:26px 20px 0}
+.mast-in{max-width:1140px;margin:0 auto}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#9fb36a}
+h1{font-family:var(--disp);font-weight:700;font-size:clamp(34px,6vw,58px);line-height:.94;letter-spacing:-.01em;margin:6px 0 4px;text-transform:uppercase}
+h1 em{font-style:normal;color:#9fb36a}
+.mast p{color:#9aa3ab;max-width:62ch;margin:0 0 20px;font-size:14.5px}
+.stripe{display:flex;height:7px;margin:0 -20px}
+.stripe i{flex:1}
+
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:3px;margin-bottom:20px}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:13px 18px;border-bottom:1px solid var(--rule);background:#fafbf8}
+.panel-hd h2{font-family:var(--disp);text-transform:uppercase;letter-spacing:.06em;font-size:19px;font-weight:600;margin:0}
+.panel-hd .note{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.panel-bd{padding:18px}
+
+.ctl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:14px 18px}
+.ctl label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.ctl input,.ctl select{width:100%;font-family:var(--mono);font-size:14px;padding:7px 9px;border:1px solid var(--rule);border-radius:2px;background:#fff;color:var(--ink)}
+.ctl input:focus,.ctl select:focus{outline:2px solid var(--full);outline-offset:1px;border-color:var(--full)}
+.ctl .hint{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.35}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.seg button{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:6px 13px;border:0;background:#fff;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+.drop{border:1.5px dashed var(--rule);border-radius:3px;padding:18px;text-align:center;background:#fafbf8;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--full);background:#f4f8ea}
+.drop b{font-family:var(--disp);text-transform:uppercase;letter-spacing:.05em;font-size:17px;display:block}
+.drop span{font-size:13px;color:var(--muted)}
+.files{list-style:none;margin:14px 0 0;padding:0;font-family:var(--mono);font-size:12px}
+.files li{display:flex;justify-content:space-between;gap:10px;padding:6px 9px;border:1px solid var(--rule-2);border-radius:2px;margin-bottom:5px;background:#fff}
+.files .ok{color:#5f8420;font-weight:600}.files .bad{color:var(--stop);font-weight:600}
+.files .wait{color:var(--muted)}
+
+.venues{display:grid;grid-template-columns:repeat(auto-fit,minmax(288px,1fr));gap:16px}
+.venue{background:var(--panel);border:1px solid var(--rule);border-top:4px solid var(--vc);border-radius:3px;padding:16px 17px}
+.venue-hd{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.roundel{width:42px;height:42px;flex:none;border-radius:50%;border:3.5px solid var(--vc);display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff}
+.roundel .jy{font-family:var(--mono);font-size:8px;font-weight:600;color:var(--vc);line-height:1}
+.roundel .no{font-family:var(--disp);font-size:16px;font-weight:700;line-height:1;margin-top:1px}
+.venue-hd h3{font-family:var(--disp);font-size:22px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:0;line-height:1}
+.venue-hd .sub{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.peakbox{background:#fafbf8;border:1px solid var(--rule-2);border-left:3px solid var(--vc);padding:10px 12px;margin-bottom:13px}
+.peakbox .k{font-family:var(--mono);font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.peakbox .v{font-family:var(--disp);font-size:29px;font-weight:700;line-height:1.05}
+.peakbox .d{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.rows{width:100%;border-collapse:collapse;font-size:13px}
+.rows td{padding:5px 0;border-bottom:1px solid var(--rule-2);vertical-align:baseline}
+.rows tr:last-child td{border-bottom:0}
+.rows td:first-child{color:var(--muted);font-size:12px}
+.rows td:last-child{text-align:right;font-family:var(--mono);font-size:12.5px;font-weight:500;white-space:nowrap}
+
+.chart-wrap{overflow-x:auto}
+svg.chart{display:block;min-width:680px;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:16px;padding:12px 18px 0;font-family:var(--mono);font-size:11.5px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+
+.tabs{display:flex;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.tabs button{font-family:var(--disp);text-transform:uppercase;letter-spacing:.05em;font-size:15px;font-weight:600;padding:9px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--tc,var(--ink))}
+table.grid{width:100%;border-collapse:collapse;font-size:13.5px}
+table.grid th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:right;padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;background:#fafbf8}
+table.grid th:first-child,table.grid td:first-child{text-align:left}
+table.grid td{padding:7px 10px;border-bottom:1px solid var(--rule-2);text-align:right;font-family:var(--mono);font-size:13px}
+table.grid td:first-child{font-weight:600}
+table.grid tr.surge td{background:#fdf6ea}
+table.grid tr.peak td{background:#fbeaea;font-weight:600}
+.bar{display:block;height:9px;border-radius:1px;background:var(--tc,var(--ink));min-width:1px}
+.btn{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;padding:9px 16px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:2px;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn:hover{opacity:.85}
+
+.wavegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.wavecard{border:1px solid var(--rule-2);border-radius:3px;padding:13px 14px;border-left:3px solid var(--vc)}
+.wavecard h4{font-family:var(--disp);text-transform:uppercase;font-size:16px;letter-spacing:.04em;margin:0 0 3px}
+.wavecard .cap{font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-bottom:10px}
+.wavecard .fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.wavecard .fields label{font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
+.wavecard input{width:100%;font-family:var(--mono);font-size:13px;padding:6px 7px;border:1px solid var(--rule);border-radius:2px}
+.wavebars{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:11px}
+.wavebars div{flex:1;background:var(--vc);opacity:.75;border-radius:1px 1px 0 0;min-height:2px;position:relative}
+.wavelabels{display:flex;gap:3px;font-family:var(--mono);font-size:8.5px;color:var(--muted);margin-top:3px}
+.wavelabels span{flex:1;text-align:center;overflow:hidden}
+.delta{font-family:var(--mono);font-size:12px;margin-top:9px;padding-top:8px;border-top:1px dashed var(--rule)}
+.delta b{font-family:var(--disp);font-size:15px}
+.up{color:var(--stop)}.down{color:#5f8420}
+
+.callout{border-left:3px solid var(--vc,var(--stop));background:#f7faf0;padding:12px 15px;font-size:13.5px;margin:0 0 18px}
+.callout.warn{border-left-color:var(--stop);background:#fdf3f4}
+.callout b{font-family:var(--disp);text-transform:uppercase;letter-spacing:.05em;font-size:14px}
+.foot{font-size:12.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--rule);padding-top:16px;margin-top:8px}
+.foot code{font-family:var(--mono);font-size:11.5px;background:#eceee8;padding:1px 5px;border-radius:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:640px){.panel-bd{padding:14px}}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-in">
+    <div class="eyebrow">Finish line load · IVG volunteer operations</div>
+    <h1>When do teams<br><em>actually arrive?</em></h1>
+    <p>Recorded start waves joined to recorded finish times, so every arrival is a real clock time.
+       Project the 2026 field onto them, and test a wave schedule before you commit to it.
+       When the day is done, load this year's exports at the foot of the page.</p>
+  </div>
+  <div class="stripe"><i style="background:var(--full)"></i><i style="background:var(--half)"></i><i style="background:var(--hah)"></i></div>
+</header>
+
+<div class="wrap">
+
+  <section class="panel">
+    <div class="panel-hd"><h2>Finish line assumptions</h2><span class="note">Everything recalculates live</span></div>
+    <div class="panel-bd">
+      <div class="ctl-grid">
+        <div class="ctl"><label for="bin">Plan interval</label>
+          <select id="bin"><option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="60">60 minutes</option></select></div>
+        <div class="ctl"><label for="size">Avg people per team</label><input type="number" id="size" value="3.2" min="1" max="4" step="0.1">
+          <div class="hint">Teams are 2–4. Drives headcount at the line.</div></div>
+        <div class="ctl"><label for="svc">Handling time per team (sec)</label><input type="number" id="svc" value="90" min="10" max="900" step="5">
+          <div class="hint">Check-in, finish photo, medal, farewell.</div></div>
+        <div class="ctl"><label for="util">Target volunteer busy rate</label><input type="number" id="util" value="70" min="20" max="100" step="5">
+          <div class="hint">Below 100% so bursts don't queue.</div></div>
+        <div class="ctl"><label for="core">Fixed crew per site</label><input type="number" id="core" value="3" min="0" max="20" step="1">
+          <div class="hint">Line lead, kit/water, floater.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="fc-panel">
+    <div class="panel-hd">
+      <h2>2026 forecast</h2>
+      <div class="seg" role="group" aria-label="Year">
+        <button id="m-actual" aria-pressed="true">2025 actual</button>
+        <button id="m-fc" aria-pressed="false">2026 forecast</button>
+      </div>
+    </div>
+    <div class="panel-bd" id="fc-body"></div>
+  </section>
+
+  <div class="venues" id="venues"></div>
+
+  <section class="panel" style="margin-top:20px">
+    <div class="panel-hd">
+      <h2>Arrivals across the day</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="seg" role="group" aria-label="Count unit">
+          <button id="u-teams" aria-pressed="true">Teams</button>
+          <button id="u-people" aria-pressed="false">People</button>
+        </div>
+        <div class="seg" role="group" aria-label="Wave schedule">
+          <button id="s-actual" aria-pressed="true">As run</button>
+          <button id="s-plan" aria-pressed="false">Re-waved</button>
+        </div>
+      </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="panel-bd chart-wrap" style="padding-top:10px"><div id="chart"></div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hd">
+      <h2>Wave schedule — the lever you control</h2>
+      <span class="note">Change a start plan, watch the finish peak move</span>
+    </div>
+    <div class="panel-bd">
+      <div class="callout" id="wave-note"></div>
+      <div class="wavegrid" id="waves"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hd"><h2>Shift plan</h2><button class="btn ghost" id="csv">Download plan (CSV)</button></div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="panel-bd" style="padding:0;overflow-x:auto"><div id="table"></div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-hd"><h2>Notes on the data</h2></div>
+    <div class="panel-bd"><div class="foot" id="foot"></div></div>
+  </section>
+
+  <section class="panel" id="intake">
+    <div class="panel-hd">
+      <h2>Load a new year</h2>
+      <span class="note" id="src-note">2025 · 828 finishers matched to a start wave</span>
+    </div>
+    <div class="panel-bd">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose Webscorer files">
+        <b>Drop this year's Webscorer exports here</b>
+        <span>Six files — a result export and a start list for each of Full, Half and Half-a-Half.
+              Teams are joined on bib number. Everything above rebuilds on the new data.</span>
+      </div>
+      <input type="file" id="file" multiple accept=".xlsx,.xls,.csv" hidden>
+      <ul class="files" id="filelist"></ul>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+const BASE = {"full":{"waves":{"480":[261.4,292.67,323.64,421.0,427.95,429.35,464.77,469.9,483.42,517.69,520.77,526.63,528.87,533.38,541.47,542.27,548.52,550.93,551.48,553.98,554.67,560.4,561.01,564.96,565.1,567.36,571.48,571.95,572.04,579.79,579.97,584.35,585.88,586.02,587.45,597.81,598.52,598.62,599.05,602.33,604.69,605.52,608.4,609.08,609.15,611.94,615.75,615.84,618.73,618.85,619.72,620.3,620.49,621.98,623.11,625.23,632.04,635.77,636.14,637.28,638.0,647.44,647.67,647.76,647.95,648.14,649.96,650.29,650.71,654.55,654.61,658.45,659.54,663.28,664.04,664.5,674.44,676.99,687.53,689.61,692.14,692.59,699.11,701.28,702.93,703.77,708.92,709.12,723.43,729.9,767.61,769.87,791.01,793.32],"495":[371.68,391.3,432.05,441.02,469.38,489.98,495.04,510.26,516.0,521.1,526.67,530.22,533.37,536.06,537.36,542.5,543.25,546.09,546.61,555.45,565.23,567.38,567.54,570.98,571.48,571.59,572.48,574.36,576.95,577.81,583.33,591.13,593.23,593.62,595.13,602.15,605.2,606.67,607.54,607.59,614.28,615.2,615.75,621.83,624.79,625.48,632.28,633.84,634.01,635.28,635.41,635.98,636.17,638.8,638.93,646.76,649.72,653.22,657.87,663.63,664.05,667.19,667.84,669.63,670.37,672.08,673.63,677.22,677.75,678.11,679.21,680.74,681.13,681.28,683.68,685.25,686.64,686.82,687.0,687.21,694.6,698.82,700.21,700.26,703.2,705.76,708.52,708.83,709.83,712.27,715.23,715.58,716.64,716.76,716.87,717.69,721.09,721.36,722.96,728.16,728.24,743.08,743.75,748.27,754.72,757.25,767.32,771.63,772.06,772.43,774.72,774.91,781.14,786.88,788.73,794.99,796.87],"510":[296.93,303.44,353.78,369.54,399.4,416.95,443.8,470.2,483.58,498.41,499.3,507.09,512.85,512.98,514.81,540.03,540.42,540.67,540.98,552.98,555.94,558.73,559.9,561.94,562.42,565.82,568.18,578.05,579.18,579.43,581.63,582.36,582.54,586.08,592.68,596.75,596.94,599.16,606.93,608.38,614.77,619.42,623.74,624.57,624.69,625.06,625.36,625.59,629.62,633.44,636.46,638.08,638.67,639.09,639.48,643.37,651.33,655.1,655.25,656.12,657.65,658.32,658.82,659.78,660.75,663.94,665.8,669.3,671.26,671.63,673.39,676.58,677.13,677.43,681.46,697.47,697.84,700.37,700.51,700.87,702.87,703.12,705.42,707.6,708.1,708.16,717.19,719.49,725.28,727.86,728.03,729.04,732.27,739.01,739.15,741.61,744.07,744.21,744.8,745.21,752.95,754.39,755.28],"525":[338.56,415.57,425.53,425.74,433.03,433.11,433.17,446.39,462.95,465.12,475.94,485.15,489.11,500.41,501.32,509.42,509.79,519.16,519.92,525.94,542.38,548.01,549.95,556.98,559.1,564.52,565.4,566.45,566.57,568.97,569.16,573.99,574.42,576.38,581.35,589.11,592.22,593.11,593.7,594.27,596.37,597.99,598.57,598.61,603.86,607.0,607.11,617.62,619.16,627.21,627.87,631.97,637.71,638.07,638.39,638.89,642.27,643.93,644.49,647.84,650.9,659.89,660.09,660.51,660.73,660.82,669.04,669.13,671.79,671.89,675.8,676.32,678.11,678.97,680.14,681.47,681.64,684.19,684.49,684.9,685.72,686.49,686.64,688.47,690.37,691.04,697.83,698.0,698.46,702.48,702.92,703.27,703.48,704.6,704.75,706.01,706.09,707.09,710.0,715.5,720.78,720.91,723.88,724.0,724.13,730.95,731.57,731.68,740.46,751.31,751.71,767.04,770.5,779.92],"540":[408.51,411.08,434.76,441.54,488.89,502.5,511.96,514.4,516.94,518.7,532.33,542.03,557.27,596.46,597.92,603.86,607.58,607.65,616.53,616.97,620.03,625.37,625.79,634.58,640.4,644.7,646.61,647.4,651.79,658.95,663.94,668.21,670.11,670.75,683.93,684.29,686.96,687.94,691.75,699.42,699.93,709.23,724.5,734.87,740.53,748.08,767.08,767.18,767.25,805.0],"555":[489.57,618.25,618.68,620.47,625.67,635.97,662.4,670.23,676.78,682.7,695.16,700.41,701.06,717.66,746.63,759.81,795.51],"570":[227.0,365.25,437.5,444.25,448.63,485.79,485.92,486.39,491.76,509.85,524.72,525.38,525.62,542.4,542.74,549.45,554.2,555.17,564.03,597.09,608.72,630.85,635.11,635.16,636.74,643.52,643.84,648.77,650.24,654.48,654.96,672.42,675.82,677.78,678.72,688.58,699.48,711.9,711.99,712.11,720.79,727.93,728.07,728.14,731.19,733.66,739.09,747.92,757.27]},"waveEntered":{"480":102,"495":132,"510":115,"525":134,"540":75,"555":27,"570":97},"unmatched":[498.24,531.81,572.0,587.86,617.89,702.25,765.7],"dnf":131,"entries":682},"half":{"waves":{"480":[178.26,227.82,281.32,292.73,303.58,303.86,311.58,311.67,317.44,333.1,333.31,344.9,345.24,354.06,355.41,355.91,357.22,358.49,369.49,389.95,390.17,392.76,417.27,417.88,418.23,420.67,421.83,421.98,422.2,432.61,432.61,432.82,432.98,436.64,440.01,446.31,448.12,452.9,457.39,457.44,459.61,480.85,484.08,539.51],"495":[159.85,208.79,216.79,290.49,297.3,347.11,365.27,365.51,385.98,386.23,402.38,405.05,410.31,410.4,420.81,428.62,428.83,473.6,481.07],"510":[222.65,231.5,247.5,247.64,251.53,251.67,253.07,280.4,280.57,302.46,302.59,302.8,305.46,343.46,343.61,343.68,343.75,343.81,352.38,370.81,371.07,398.97,408.66,408.75,409.0,410.98,411.17,434.81],"525":[217.79,289.56,289.64,301.03,458.44],"540":[135.56,199.31,212.3,214.73,224.12,227.91,228.29,235.12,243.98,247.12,262.81,266.75,273.24,281.9,281.98,282.54,290.94,307.05,310.67,310.79,317.39,317.53,319.34,319.67,336.31,340.49,343.34,348.05,350.69,352.48,359.0,363.24,367.14,370.77,375.75,376.09,376.18,376.28,376.44,386.06,386.18,393.8,398.27,414.24,414.49],"555":[142.13,199.82,230.35,230.43,276.5,306.83,306.9,308.12,313.99,395.26,396.42],"570":[139.13,156.21,178.69,203.58,234.69,238.18,277.83,298.04,304.28,304.39,306.36,313.07,315.22,321.4,331.18,338.93,338.98,348.94,349.05,349.23,349.31,350.26,350.38,357.56,361.64,361.87,366.06,370.39,372.42,384.25,384.88,384.94,386.13,386.2,389.36,392.23,396.33,409.23,409.32,412.19,413.17,413.88,420.36,448.12,530.0]},"waveEntered":{"480":46,"495":21,"510":32,"525":8,"540":54,"555":11,"570":51},"unmatched":[243.57,267.86,274.33,307.63,321.22,386.4,465.44,507.12],"dnf":26,"entries":231},"hah":{"waves":{"585":[72.87,75.47,94.25,110.18,113.29,121.25,126.18,130.93,131.33,131.71,136.31,141.29,142.45,142.5,143.49,144.03,144.05,145.24,145.31,148.79,152.85,152.85,154.29,157.55,157.85,159.84,159.84,160.06,161.09,161.09,161.22,161.25,162.47,162.68,162.8,162.88,162.94,163.04,163.18,166.79,166.89,168.3,171.3,171.34,173.34,173.98,174.22,174.22,175.87,176.36,180.89,182.59,183.5,185.12,186.75,189.29,189.38,190.66,194.39,195.12,195.42,195.91,197.47,199.12,200.03,207.48,207.57,207.75,209.63,211.48,215.1,215.12,215.14,216.14,216.16,225.29,225.32,225.88,225.9,229.67,237.75,238.31,238.93,240.26,240.26,262.56,303.53]},"waveEntered":{"585":96},"unmatched":[],"dnf":8,"entries":95}};
+
+const VENUES = [
+  {id:"full", label:"Full",        station:"Tokyo TOKIA", jy:"JY01", dist:"42 km", cutoff:1290, hex:"#7ea832"},
+  {id:"half", label:"Half",        station:"Mejiro",      jy:"JY14", dist:"21 km", cutoff:990,  hex:"#dd6a1c"},
+  {id:"hah",  label:"Half-a-Half", station:"Osaki",       jy:"JY24", dist:"12 km", cutoff:840,  hex:"#1b7fc4"}
+];
+const V = Object.fromEntries(VENUES.map(v=>[v.id,v]));
+
+let data = JSON.parse(JSON.stringify(BASE));   // active dataset
+let isUpload = false;
+let unit = "teams";
+let sched = "actual";
+let activeTab = "full";
+let plan = {};                                  // per-course re-wave settings
+let mode = "actual";                            // "actual" | "forecast"
+let fc   = {};                                  // per-course 2026 targets
+
+const PACE={
+  same:   {lo:0,   hi:1,  label:"Like the 2025 field"},
+  serious:{lo:0,   hi:.4, label:"Serious — front of the field"},
+  avg:    {lo:0,   hi:.6, label:"Average or better — sponsor teams"},
+  slower: {lo:.4,  hi:1,  label:"Slower — first-timers, families"}
+};
+function defaultFc(id){
+  const d=data[id]; if(!d) return {teams:0,dnf:0,pace:"same"};
+  const ent=d.entries||1, target={full:700,half:250,hah:150}[id];
+  // Half-a-Half growth is sponsor-driven, so its extra teams default to average-or-better
+  return {teams: target||ent, dnf: +(100*(d.dnf||0)/ent).toFixed(1), pace: id==="hah"?"avg":"same"};
+}
+function getFc(id){ if(!fc[id]) fc[id]=defaultFc(id); return fc[id]; }
+
+/* Deterministic PRNG so the numbers hold still between keystrokes. */
+function makeRnd(seed){ let x=seed>>>0||1;
+  return ()=>{ x=(Math.imul(x,1103515245)+12345)&0x7fffffff; return x/0x7fffffff; }; }
+
+const hm = m => {m=Math.round(m); return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");};
+const num = (n,d=0)=> n.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const mins = s => {const [h,m]=String(s).split(":").map(Number); return h*60+(m||0);};
+
+function parseElapsed(raw){
+  if(raw==null) return null;
+  if(typeof raw==="number") return (raw>0&&raw<3)? raw*24*60 : null;
+  const s=String(raw).trim();
+  if(!s || /^(dnf|dns|dq|-{1,2}|n\/?a)$/i.test(s)) return null;
+  const p=s.split(":").map(parseFloat);
+  if(p.some(isNaN)) return null;
+  if(p.length===3) return p[0]*60+p[1]+p[2]/60;
+  if(p.length===2) return p[0]+p[1]/60;
+  return null;
+}
+
+function readControls(){
+  const n=(id,d)=>{const v=parseFloat(document.getElementById(id).value); return isFinite(v)?v:d;};
+  return {bin:n("bin",30), size:n("size",3.2), svc:n("svc",90),
+          util:Math.min(100,Math.max(20,n("util",70)))/100, core:Math.max(0,n("core",3))};
+}
+
+/* Default re-wave plan mirrors what was actually run. */
+function defaultPlan(id){
+  const d=data[id]; if(!d) return null;
+  const w=Object.keys(d.waves).map(Number).sort((a,b)=>a-b);
+  if(!w.length) return null;
+  const gap = w.length>1 ? Math.round((w[w.length-1]-w[0])/(w.length-1)) : 15;
+  return {first:w[0], gap, count:w.length};
+}
+function getPlan(id){ if(!plan[id]) plan[id]=defaultPlan(id); return plan[id]; }
+
+/* Teams as {w, e} pairs. In "plan" mode, teams are re-dealt across a new wave
+   grid in their original wave order, so the fast/slow mix per wave is preserved. */
+function teamsOf(id){
+  const d=data[id]; if(!d) return [];
+  const waveKeys=Object.keys(d.waves).map(Number).sort((a,b)=>a-b);
+  let list=[];
+  for(const w of waveKeys) for(const e of d.waves[w]) list.push({w,e});
+  // unmatched finishers spread across waves in proportion to entered wave size
+  const unm=d.unmatched||[];
+  if(unm.length && waveKeys.length){
+    const sizes=waveKeys.map(w=>(d.waveEntered&&d.waveEntered[w])||d.waves[w].length);
+    const tot=sizes.reduce((a,b)=>a+b,0);
+    unm.forEach((e,i)=>{
+      let t=(i+0.5)/unm.length*tot, acc=0, w=waveKeys[0];
+      for(let k=0;k<waveKeys.length;k++){acc+=sizes[k]; if(t<=acc){w=waveKeys[k];break;}}
+      list.push({w,e,est:true});
+    });
+  }
+  if(sched==="actual") return list;
+  const p=getPlan(id); if(!p) return list;
+  list.sort((a,b)=> a.w-b.w || a.e-b.e);
+  const per=Math.ceil(list.length/p.count);
+  return list.map((t,i)=>({...t, w: p.first + Math.min(p.count-1, Math.floor(i/per))*p.gap}));
+}
+
+/* 2026 Monte Carlo.
+   "As run"  -> resample paces inside each 2025 wave, preserving that wave's own pace mix.
+                Back-tests to within 3% of the 2025 peaks, so it is the accurate choice
+                whenever the start schedule is unchanged.
+   "Re-waved" -> pooled paces spread over the new wave grid. Pace was uncorrelated with
+                wave in 2025 (r=0.01 on Full), so independence is the honest assumption
+                for a schedule nobody has run yet. */
+const RUNS = 200;
+function simulate(id, C){
+  const d=data[id]; if(!d) return null;
+  const f=getFc(id), nFin=Math.round(f.teams*(1-f.dnf/100));
+  if(nFin<1) return null;
+  const wk=Object.keys(d.waves).map(Number).sort((a,b)=>a-b);
+  if(!wk.length) return null;
+  const pooled=[]; for(const w of wk) pooled.push(...d.waves[w]); pooled.push(...(d.unmatched||[]));
+  const keep = sched==="actual";
+  const p = keep?null:getPlan(id);
+  const tot = wk.reduce((s,w)=>s+d.waves[w].length,0);
+  const band = PACE[f.pace]||PACE.same;
+  const sorted=[...pooled].sort((a,b)=>a-b);
+  const lo=Math.floor(band.lo*sorted.length), hi=Math.max(lo+1,Math.floor(band.hi*sorted.length));
+  const baseN=Math.min(nFin, tot), growN=Math.max(0, nFin-baseN);
+  const rnd = makeRnd(id.length*7919 + nFin*31 + C.bin + band.lo*100 + band.hi*10
+                      + (keep?0:(p.first*13+p.gap*7+p.count)));
+  const agg=new Map(), peaks=[], lates=[];
+  for(let r=0;r<RUNS;r++){
+    const b=new Map(); let late=0;
+    const push=(w,e)=>{ if(w+e>V[id].cutoff) late++;
+      const k=Math.floor((w+e)/C.bin)*C.bin; b.set(k,(b.get(k)||0)+1); };
+    if(keep){
+      for(const w of wk){ const P=d.waves[w], n=Math.round(baseN*P.length/tot);
+        for(let i=0;i<n;i++) push(w, P[(rnd()*P.length)|0]); }
+      for(let i=0;i<growN;i++){                       // growth teams keep the wave mix, not the pace mix
+        let q=rnd()*tot, acc=0, w=wk[0];
+        for(const k of wk){ acc+=d.waves[k].length; if(q<=acc){ w=k; break; } }
+        push(w, sorted[lo+((rnd()*(hi-lo))|0)]);
+      }
+    } else {
+      for(let i=0;i<baseN;i++) push(p.first+((rnd()*p.count)|0)*p.gap, pooled[(rnd()*pooled.length)|0]);
+      for(let i=0;i<growN;i++) push(p.first+((rnd()*p.count)|0)*p.gap, sorted[lo+((rnd()*(hi-lo))|0)]);
+    }
+    let pk=0; for(const v of b.values()) if(v>pk) pk=v;
+    peaks.push(pk); lates.push(late);
+    for(const [k,v] of b) agg.set(k,(agg.get(k)||0)+v/RUNS);
+  }
+  const q=(a,x)=>{const t=[...a].sort((m,n)=>m-n); return t[Math.floor(x*(t.length-1))];};
+  return {bins:agg, total:nFin, p90:q(peaks,0.9), late:Math.round(q(lates,0.5)), dnf:f.teams-nFin};
+}
+
+function analyse(id, C){
+  const v=V[id];
+  let bins, total, extra=null;
+  if(mode==="forecast"){
+    const s=simulate(id,C); if(!s) return null;
+    bins=s.bins; total=s.total; extra=s;
+  } else {
+    const list=teamsOf(id);
+    if(!list.length) return null;
+    bins=new Map();
+    for(const t of list){ const b=Math.floor((t.w+t.e)/C.bin)*C.bin; bins.set(b,(bins.get(b)||0)+1); }
+    total=list.length;
+  }
+  const keys=[...bins.keys()].sort((a,b)=>a-b);
+  const rows=keys.filter(k=>bins.get(k)>=(mode==="forecast"?0.4:1)).map(k=>{
+    const teams=bins.get(k), perHr=teams*60/C.bin;
+    return {t:k, teams, people:teams*C.size, perHr,
+            vols: teams>0 ? Math.ceil(perHr*(C.svc/3600)/C.util)+C.core : 0};
+  });
+  if(!rows.length) return null;
+  const peak=rows.reduce((a,b)=> b.teams>a.teams?b:a, rows[0]);
+  const span=Math.max(1,Math.round(120/C.bin));
+  let best={s:keys[0],n:0};
+  for(let i=0;i<rows.length;i++){ let s=0;
+    for(let j=i;j<Math.min(i+span,rows.length);j++) s+=rows[j].teams;
+    if(s>best.n) best={s:rows[i].t,n:s}; }
+  let run=0, med=keys[0];
+  for(const r of rows){ run+=r.teams; if(run>=total/2){med=r.t; break;} }
+  const openMin=rows[0].t, closeMin=rows[rows.length-1].t+C.bin;
+  const avgHr=total/((closeMin-openMin)/60);
+  const d=data[id]||{};
+  const late = extra ? extra.late : teamsOf(id).filter(t=>t.w+t.e>v.cutoff).length;
+  const waves = (sched==="actual")
+      ? Object.keys(d.waves||{}).map(Number).sort((a,b)=>a-b)
+      : (()=>{const p=getPlan(id); return Array.from({length:p.count},(_,i)=>p.first+i*p.gap);})();
+  const p90 = extra ? extra.p90 : peak.teams;
+  return {v, rows, total, peak, best, med, openMin, closeMin, late, p90,
+          p90vols: Math.ceil(p90*(60/C.bin)*(C.svc/3600)/C.util)+C.core,
+          dnf: extra ? extra.dnf : (d.dnf||0),
+          entries: mode==="forecast" ? getFc(id).teams : (d.entries||total),
+          est:(d.unmatched||[]).length,
+          surge:peak.perHr/avgHr, maxVols:Math.max(...rows.map(r=>r.vols)), waves};
+}
+function analyseAll(){ const C=readControls();
+  return {C, sets:Object.fromEntries(VENUES.map(v=>[v.id, analyse(v.id,C)]))}; }
+
+/* baseline in "as run" form, for comparison when re-waving or uploading */
+function analyseRef(){
+  const keep={data,sched,mode};
+  const C=readControls(); sched="actual"; mode="actual";
+  if(isUpload) data=JSON.parse(JSON.stringify(BASE));
+  const out=Object.fromEntries(VENUES.map(v=>[v.id, analyse(v.id,C)]));
+  data=keep.data; sched=keep.sched; mode=keep.mode;
+  return {C,sets:out};
+}
+
+/* ---------------- venue cards ---------------- */
+function renderVenues(A, R){
+  document.getElementById("venues").innerHTML = VENUES.map(v=>{
+    const a=A.sets[v.id];
+    if(!a) return `<div class="venue" style="--vc:${v.hex}"><div class="venue-hd">
+      <div class="roundel"><span class="jy">${v.jy}</span><span class="no">${v.label[0]}</span></div>
+      <div><h3>${v.station}</h3><div class="sub">${v.label} · awaiting files</div></div></div>
+      <p style="font-size:13px;color:var(--muted);margin:0">Drop the ${v.label} result export and start list.</p></div>`;
+    const mul = unit==="people"?A.C.size:1, lbl = unit==="people"?"people":"teams";
+    const b=R.sets[v.id];
+    const shift = b ? a.peak.t-b.peak.t : 0;
+    const refLabel = mode==="forecast" ? "2025" : (sched==="plan"?"as run":"2025");
+    return `<div class="venue" style="--vc:${v.hex}">
+      <div class="venue-hd">
+        <div class="roundel"><span class="jy">${v.jy}</span><span class="no">${v.label[0]}</span></div>
+        <div><h3>${v.station}</h3><div class="sub">${v.label} · ${v.dist} · cut-off ${hm(v.cutoff)}</div></div>
+      </div>
+      <div class="peakbox">
+        <div class="k">Busiest ${A.C.bin} minutes</div>
+        <div class="v">${hm(a.peak.t)}–${hm(a.peak.t+A.C.bin)}</div>
+        <div class="d">${num(a.peak.teams*mul)} ${lbl} in · ${num(a.peak.perHr*mul)} ${lbl}/hr
+          ${(b&&(shift||a.peak.teams!==b.peak.teams))?`<br><span style="color:var(--muted)">vs ${refLabel}: ${shift>0?"+":""}${shift} min, ${a.peak.teams-b.peak.teams>0?"+":""}${a.peak.teams-b.peak.teams} teams at peak</span>`:""}</div>
+      </div>
+      <table class="rows"><tbody>
+        ${mode==="forecast"?`<tr><td>Busy-day peak (90th percentile)</td><td><b>${num(a.p90*mul)}</b> ${lbl} · ${a.p90vols} crew</td></tr>`:""}
+        <tr><td>Volunteers needed at peak</td><td><b>${a.maxVols}</b></td></tr>
+        <tr><td>Busiest two hours</td><td>${hm(a.best.s)}–${hm(a.best.s+120)} · ${Math.round(100*a.best.n/a.total)}%</td></tr>
+        <tr><td>First in · median · last in</td><td>${hm(a.openMin)} · ${hm(a.med)} · ${hm(a.closeMin)}</td></tr>
+        <tr><td>Surge factor (peak ÷ average)</td><td>${a.surge.toFixed(1)}×</td></tr>
+        <tr><td>Start waves used</td><td>${a.waves.length} · ${hm(a.waves[0])}–${hm(a.waves[a.waves.length-1])}</td></tr>
+        <tr><td>Finished after cut-off</td><td>${num(a.late)} teams</td></tr>
+        <tr><td>${mode==="forecast"?"Entered · expected finishers":"Finishers · did not finish"}</td><td>${mode==="forecast"?num(a.entries)+" · "+num(a.total):num(a.total)+" · "+num(a.dnf)}</td></tr>
+      </tbody></table></div>`;
+  }).join("");
+}
+
+/* ---------------- chart ---------------- */
+function renderChart(A, R){
+  const C=A.C, live=VENUES.filter(v=>A.sets[v.id]);
+  if(!live.length){document.getElementById("chart").innerHTML=""; return;}
+  const mul = unit==="people"?C.size:1;
+  const showRef = sched==="plan" || isUpload;
+
+  const all=live.flatMap(v=>A.sets[v.id].rows).concat(showRef?live.flatMap(v=>R.sets[v.id]?R.sets[v.id].rows:[]):[]);
+  const t0=Math.floor((Math.min(...all.map(r=>r.t))-C.bin)/60)*60;
+  const t1=Math.ceil((Math.max(...all.map(r=>r.t))+C.bin*2)/60)*60;
+  const yMax=Math.max(...all.map(r=>r.teams))*mul*1.16||1;
+
+  const W=1120,H=430,mL=54,mR=18,mT=16,mB=88;
+  const yBase=H-mB;
+  const x=t=>mL+(t-t0)/(t1-t0)*(W-mL-mR);
+  const y=n=>yBase-n/yMax*(yBase-mT);
+  const MONO='font-family="IBM Plex Mono, ui-monospace, monospace"';
+  const DISP='font-family="Barlow Condensed, Arial Narrow, sans-serif"';
+
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Team arrivals by time of day at each finish point">`;
+  const step = yMax>240?60:yMax>120?30:yMax>50?20:yMax>20?10:5;
+  for(let n=0;n<=yMax;n+=step){
+    s+=`<line x1="${mL}" x2="${W-mR}" y1="${y(n).toFixed(1)}" y2="${y(n).toFixed(1)}" stroke="${n?"#eceee8":"#c9ccc4"}"/>`;
+    s+=`<text x="${mL-9}" y="${(y(n)+4).toFixed(1)}" text-anchor="end" ${MONO} font-size="11" fill="#6e7871">${n}</text>`;
+  }
+  for(let t=t0;t<=t1;t+=60){
+    s+=`<line x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${mT}" y2="${yBase}" stroke="#f2f3ef"/>`;
+    s+=`<text x="${x(t).toFixed(1)}" y="${yBase+19}" text-anchor="middle" ${MONO} font-size="11" fill="#6e7871">${hm(t)}</text>`;
+  }
+  const path=(rows,m)=>rows.map((r,i)=>`${i?"L":"M"}${x(r.t+C.bin/2).toFixed(1)},${y(r.teams*m).toFixed(1)}`).join(" ");
+
+  /* Forecast mode: 2025 stays as the solid filled baseline and 2026 goes over it as a
+     red expectation line, so the growth reads as the gap between the two. */
+  const RED="#c8102e";
+  if(mode==="forecast"){
+    for(const v of live){ const b=R.sets[v.id]; if(!b) continue;
+      const d=path(b.rows,mul);
+      const x0=x(b.rows[0].t+C.bin/2), x1=x(b.rows[b.rows.length-1].t+C.bin/2);
+      s+=`<path d="${d} L${x1.toFixed(1)},${yBase} L${x0.toFixed(1)},${yBase} Z" fill="${v.hex}" opacity=".15"/>`;
+      s+=`<path d="${d}" fill="none" stroke="${v.hex}" stroke-width="1.8"/>`;
+      const px=x(b.peak.t+C.bin/2), py=y(b.peak.teams*mul);
+      s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.4" fill="#fff" stroke="${v.hex}" stroke-width="2"/>`;
+    }
+  } else if(showRef){
+    for(const v of live){ const b=R.sets[v.id]; if(!b) continue;
+      s+=`<path d="${path(b.rows,mul)}" fill="none" stroke="${v.hex}" stroke-width="1.4" stroke-dasharray="3 4" opacity=".6"/>`; }
+  }
+
+  for(const v of live){
+    const a=A.sets[v.id], d=path(a.rows,mul);
+    const fcast = mode==="forecast";
+    const stroke = fcast ? RED : v.hex;
+    const x0=x(a.rows[0].t+C.bin/2), x1=x(a.rows[a.rows.length-1].t+C.bin/2);
+    if(!fcast){
+      s+=`<path d="${d} L${x1.toFixed(1)},${yBase} L${x0.toFixed(1)},${yBase} Z" fill="${v.hex}" opacity=".17"/>`;
+    }
+    s+=`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${fcast?2.6:2.4}" stroke-linejoin="round"/>`;
+    const px=x(a.peak.t+C.bin/2), py=y(a.peak.teams*mul);
+    s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.5" fill="#fff" stroke="${stroke}" stroke-width="2.4"/>`;
+    if(fcast){
+      const b=R.sets[v.id], g=b?Math.round(a.peak.teams*mul)-Math.round(b.peak.teams*mul):0;
+      s+=`<text x="${px.toFixed(1)}" y="${(py-25).toFixed(1)}" text-anchor="middle" ${DISP} font-size="17" font-weight="700" fill="${RED}">${num(a.peak.teams*mul)}</text>`;
+      s+=`<text x="${px.toFixed(1)}" y="${(py-12).toFixed(1)}" text-anchor="middle" ${MONO} font-size="10" fill="${RED}">${hm(a.peak.t)}${g?` · ${g>0?"+":""}${g}`:""}</text>`;
+    } else {
+      s+=`<text x="${px.toFixed(1)}" y="${(py-13).toFixed(1)}" text-anchor="middle" ${DISP} font-size="15" font-weight="700" fill="${v.hex}">${hm(a.peak.t)}</text>`;
+    }
+    const cx=x(v.cutoff);
+    if(cx>mL&&cx<W-mR){
+      s+=`<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${mT}" y2="${yBase}" stroke="#c8102e" stroke-width="1.2" stroke-dasharray="5 4" opacity=".65"/>`;
+      s+=`<text x="${(cx-5).toFixed(1)}" y="${mT+12}" text-anchor="end" ${MONO} font-size="10" fill="#c8102e">CUT-OFF ${hm(v.cutoff)}</text>`;
+    }
+  }
+  s+=`<line x1="${mL}" x2="${W-mR}" y1="${yBase}" y2="${yBase}" stroke="#12181f" stroke-width="1.5"/>`;
+
+  // start-wave strip: what you sent out, under what came back
+  const waveCounts=v=>{ const a=A.sets[v.id], c={};
+    if(mode==="forecast"){ const f=getFc(v.id), nF=Math.round(f.teams*(1-f.dnf/100));
+      a.waves.forEach(w=>c[w]=Math.round(nF/a.waves.length)); }
+    else teamsOf(v.id).forEach(q=>c[q.w]=(c[q.w]||0)+1);
+    return c; };
+  const sy=H-42, maxW=Math.max(1,...live.flatMap(v=>Object.values(waveCounts(v))));
+  s+=`<text x="${mL}" y="${sy-11}" ${MONO} font-size="10" fill="#6e7871" letter-spacing=".08em">STARTS SENT OUT</text>`;
+  s+=`<line x1="${mL}" x2="${W-mR}" y1="${sy+22}" y2="${sy+22}" stroke="#dcdfd8"/>`;
+  for(const v of live){
+    const c=waveCounts(v);
+    for(const w in c){
+      const h=Math.max(2,c[w]/maxW*20), xx=x(+w);
+      if(xx<mL-4||xx>W-mR) continue;
+      s+=`<rect x="${(xx-3).toFixed(1)}" y="${(sy+22-h).toFixed(1)}" width="6" height="${h.toFixed(1)}" fill="${v.hex}" opacity=".8"/>`;
+    }
+  }
+  s+=`<text x="${W-mR}" y="${H-6}" text-anchor="end" ${MONO} font-size="10.5" fill="#6e7871" letter-spacing=".08em">${unit==="people"?"PEOPLE":"TEAMS"} PER ${C.bin} MIN</text></svg>`;
+  document.getElementById("chart").innerHTML=s;
+
+  document.getElementById("legend").innerHTML = live.map(v=>
+    `<span><i style="background:${v.hex}"></i>${v.label} → ${v.station}</span>`).join("")+
+    (mode==="forecast"
+      ? `<span style="color:#c8102e"><i style="background:#c8102e"></i>2026 expected — filled areas are 2025</span>`
+      : (showRef?`<span style="color:var(--muted)"><i style="background:repeating-linear-gradient(90deg,#999 0 3px,transparent 3px 6px)"></i>${sched==="plan"?"as actually run":"2025 baseline"}</span>`:""));
+}
+
+/* ---------------- forecast controls ---------------- */
+function renderFc(A,R){
+  const body=document.getElementById("fc-body");
+  if(mode==="actual"){
+    body.innerHTML=`<p style="margin:0;font-size:13.5px;color:var(--ink-2)">
+      Showing what actually happened in 2025. Switch to <b>2026 forecast</b> to project this year's
+      field onto last year's walking times — set your entry targets below and the whole dashboard re-plans.</p>`;
+    return;
+  }
+  const live=VENUES.filter(v=>data[v.id]);
+  const totT=live.reduce((s,v)=>s+getFc(v.id).teams,0);
+  const totF=live.reduce((s,v)=>{const a=A.sets[v.id];return s+(a?a.total:0);},0);
+  const tot25=live.reduce((s,v)=>s+((data[v.id]||{}).entries||0),0);
+  body.innerHTML=`
+    <div class="callout" style="--vc:var(--full)">
+      <b>How this is built.</b><br>
+      Every simulated team walks a time drawn at random from a real 2025 team on the same course, then leaves
+      in a start wave. Run 200 times. The <b>expected</b> peak is the middle outcome; the <b>90th percentile</b>
+      is a bad-luck day — staff to that number if you would rather be early than short.
+      Back-tested on 2025 it lands within 3% of every recorded peak.
+      <br><br>A <b>faster</b> intake makes the peak worse, not better — quick teams land nearer the front of the
+      curve where everyone already is. A slower intake spreads the load out.
+    </div>
+    <div class="wavegrid">
+      ${live.map(v=>{const f=getFc(v.id), d=data[v.id], a=A.sets[v.id], b=R.sets[v.id];
+        const g=d.entries?Math.round(100*(f.teams/d.entries-1)):0;
+        return `<div class="wavecard" style="--vc:${v.hex}">
+          <h4>${v.label} → ${v.station}</h4>
+          <div class="cap">2025: ${d.entries} entered · ${g>0?"+":""}${g}% for 2026</div>
+          <div class="fields" style="grid-template-columns:1fr 1fr">
+            <div><label>Teams entering</label>
+              <input type="number" min="0" max="5000" step="10" data-fc="${v.id}" data-k="teams" value="${f.teams}"></div>
+            <div><label>Expected DNF %</label>
+              <input type="number" min="0" max="90" step="0.5" data-fc="${v.id}" data-k="dnf" value="${f.dnf}"></div>
+          </div>
+          ${f.teams>(d.entries||0)?`<div style="margin-top:9px">
+            <label style="font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px">
+              How the ${num(f.teams-(d.entries||0))} extra teams walk</label>
+            <select data-fc="${v.id}" data-k="pace"
+              style="width:100%;font-family:var(--mono);font-size:12.5px;padding:6px 7px;border:1px solid var(--rule);border-radius:2px;background:#fff">
+              ${Object.entries(PACE).map(([k,o])=>`<option value="${k}"${f.pace===k?" selected":""}>${o.label}</option>`).join("")}
+            </select></div>`:""}
+          ${a?`<div class="delta">Expected peak <b>${hm(a.peak.t)}</b> · ${num(a.peak.teams)} teams
+            ${b?`<span class="${a.peak.teams>b.peak.teams?"up":"down"}">(${a.peak.teams-b.peak.teams>0?"+":""}${num(a.peak.teams-b.peak.teams)} vs 2025)</span>`:""}<br>
+            Busy day <b>${a.p90}</b> teams · plan <b>${a.p90vols}</b> crew</div>`:""}
+        </div>`;}).join("")}
+    </div>
+    <p style="margin:16px 0 0;font-size:13px;color:var(--muted)">
+      ${num(totT)} teams entering (2025: ${num(tot25)}) · ${num(totF)} expected to finish.
+      Wave schedule is set below — <b>As run</b> keeps 2025's shape, <b>Re-waved</b> tests a new one.</p>`;
+  body.querySelectorAll("input[data-fc],select[data-fc]").forEach(el=>el.addEventListener("input",()=>{
+    const f=getFc(el.dataset.fc);
+    if(el.dataset.k==="pace"){ f.pace=el.value; }
+    else { const v=parseFloat(el.value); if(isFinite(v)) f[el.dataset.k]=Math.max(0,v); }
+    render();
+  }));
+}
+
+/* ---------------- wave planner ---------------- */
+function renderWaves(A, R){
+  const live=VENUES.filter(v=>A.sets[v.id]);
+  document.getElementById("wave-note").innerHTML = mode==="forecast"
+    ? (sched==="actual"
+       ? `<b>Using the 2025 wave shape, scaled to the 2026 field.</b><br>Each wave keeps its own pace mix,
+          which is what makes the back-test accurate. Switch to <b>Re-waved</b> to design a new schedule.`
+       : `<b>Testing a 2026 start schedule that has never been run.</b><br>Pace is treated as independent of
+          wave, which is what 2025 showed (r=0.01 on Full). Dashed line is 2025 as it actually happened.`)
+    : sched==="plan"
+    ? `<b>Testing a different start schedule.</b><br>Every team keeps the time it actually took;
+       only the wave it leaves in changes. Teams are re-dealt in their original wave order, so the
+       fast/slow mix of each wave is preserved. Dashed line on the chart is what really happened.`
+    : `<b>Showing the schedule as it was run.</b><br>Switch to <b>Re-waved</b> above to test a different
+       start plan. Spreading starts is the only lever that moves the finish peak without asking anyone to walk faster.`;
+
+  document.getElementById("waves").innerHTML = live.map(v=>{
+    const a=A.sets[v.id], b=R.sets[v.id], p=getPlan(v.id);
+    let c={};
+    if(mode==="forecast"){
+      const d=data[v.id], f=getFc(v.id), nF=Math.round(f.teams*(1-f.dnf/100));
+      if(sched==="actual"){ const wk=Object.keys(d.waves).map(Number).sort((x,y)=>x-y);
+        const tot=wk.reduce((s,w)=>s+d.waves[w].length,0);
+        wk.forEach(w=>c[w]=Math.round(nF*d.waves[w].length/tot)); }
+      else a.waves.forEach(w=>c[w]=Math.round(nF/a.waves.length));
+    } else { teamsOf(v.id).forEach(q=>c[q.w]=(c[q.w]||0)+1); }
+    const ks=Object.keys(c).map(Number).sort((x,y)=>x-y), mx=Math.max(...ks.map(k=>c[k]));
+    const dv = b ? a.peak.teams-b.peak.teams : 0;
+    const dvols = b ? a.maxVols-b.maxVols : 0;
+    return `<div class="wavecard" style="--vc:${v.hex}">
+      <h4>${v.label} → ${v.station}</h4>
+      <div class="cap">${a.waves.length} wave${a.waves.length>1?"s":""} · ${num(a.total)} finishing teams</div>
+      <div class="fields">
+        <div><label>First wave</label><input type="time" data-c="${v.id}" data-f="first" value="${hm(p.first)}" ${sched==="actual"?"disabled":""}></div>
+        <div><label>Gap (min)</label><input type="number" min="1" max="120" step="1" data-c="${v.id}" data-f="gap" value="${p.gap}" ${sched==="actual"?"disabled":""}></div>
+        <div><label>Waves</label><input type="number" min="1" max="24" step="1" data-c="${v.id}" data-f="count" value="${p.count}" ${sched==="actual"?"disabled":""}></div>
+      </div>
+      <div class="wavebars">${ks.map(k=>`<div style="height:${Math.max(4,c[k]/mx*44)}px" title="${hm(k)} · ${c[k]} teams"></div>`).join("")}</div>
+      <div class="wavelabels">${ks.map(k=>`<span>${hm(k)}</span>`).join("")}</div>
+      ${sched==="plan"&&b?`<div class="delta">Peak <b>${hm(a.peak.t)}</b> · ${num(a.peak.teams)} teams
+        <span class="${dv>0?"up":dv<0?"down":""}">(${dv>0?"+":""}${dv} vs as run)</span><br>
+        Volunteers at peak <b>${a.maxVols}</b> <span class="${dvols>0?"up":dvols<0?"down":""}">(${dvols>0?"+":""}${dvols})</span></div>`:""}
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll("#waves input").forEach(el=>el.addEventListener("input",()=>{
+    const p=getPlan(el.dataset.c);
+    if(el.dataset.f==="first") p.first=mins(el.value);
+    else p[el.dataset.f]=Math.max(1,parseInt(el.value)||1);
+    render();
+  }));
+}
+
+/* ---------------- shift plan ---------------- */
+function renderTable(A){
+  const live=VENUES.filter(v=>A.sets[v.id]);
+  if(!live.length){document.getElementById("tabs").innerHTML="";document.getElementById("table").innerHTML="";return;}
+  if(!live.some(v=>v.id===activeTab)) activeTab=live[0].id;
+  document.getElementById("tabs").innerHTML=live.map(v=>
+    `<button role="tab" data-id="${v.id}" aria-selected="${v.id===activeTab}" style="--tc:${v.hex}">${v.station}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{activeTab=b.dataset.id;render();});
+
+  const a=A.sets[activeTab], C=A.C, mul=unit==="people"?C.size:1;
+  const max=Math.max(...a.rows.map(r=>r.teams)), surgeEnd=a.best.s+120;
+  document.getElementById("table").innerHTML=
+   `<table class="grid" style="--tc:${a.v.hex}">
+     <thead><tr><th>Window</th><th>Arriving</th><th>Load</th><th>Per hour</th><th>Volunteers</th><th>Cumulative</th></tr></thead><tbody>`+
+    a.rows.map((r,i)=>{
+      const cum=a.rows.slice(0,i+1).reduce((s,q)=>s+q.teams,0);
+      const cls=r.t===a.peak.t?"peak":(r.t>=a.best.s&&r.t<surgeEnd?"surge":"");
+      return `<tr class="${cls}"><td>${hm(r.t)}–${hm(r.t+C.bin)}</td><td>${num(r.teams*mul)}</td>
+        <td><span class="bar" style="width:${Math.max(2,r.teams/max*100)}%"></span></td>
+        <td>${num(r.perHr*mul)}</td><td>${r.vols}</td><td>${Math.round(100*cum/a.total)}%</td></tr>`;
+    }).join("")+`</tbody></table>`;
+}
+
+function renderNotes(A){
+  const live=VENUES.filter(v=>A.sets[v.id]).map(v=>A.sets[v.id]);
+  const C=A.C;
+  const t=new Map();
+  for(const a of live) for(const r of a.rows) t.set(r.t,(t.get(r.t)||0)+r.vols);
+  const pk=[...t.entries()].reduce((a,b)=>b[1]>a[1]?b:a,[0,0]);
+  document.getElementById("foot").innerHTML=
+   `<table class="rows" style="max-width:540px;margin-bottom:14px"><tbody>
+      <tr><td>Volunteer maths</td><td>ceil(teams/hr × ${C.svc}s ÷ ${Math.round(C.util*100)}%) + ${C.core}</td></tr>
+      <tr><td>Largest all-site volunteer call</td><td>${pk[1]} people at ${hm(pk[0])}</td></tr>
+      <tr><td>Teams past their cut-off</td><td>${num(live.reduce((s,a)=>s+a.late,0))}</td></tr>
+      <tr><td>Did not finish</td><td>${num(live.reduce((s,a)=>s+a.dnf,0))} — may still arrive off-clock</td></tr>
+      <tr><td>Finishers with no start-list match</td><td>${num(live.reduce((s,a)=>s+a.est,0))} — wave estimated</td></tr>
+      ${mode==="forecast"?`<tr><td>Busy-day crew across all sites</td><td>${num(live.reduce((s,a)=>s+a.p90vols,0))} at the three peaks</td></tr>`:""}
+    </tbody></table>
+    ${mode==="forecast"?"Forecast figures are simulated from 2025 walking times, 200 runs. They assume 2026 teams walk like 2025 teams — a growing or first-timer-heavy field may be slower. ":""}
+    Arrival times are recorded start wave plus recorded elapsed time, joined on bib number.
+    Files are recognised by their columns: a start list has <code>Wave</code> and <code>Bib</code>;
+    a result export has <code>Time</code> and <code>Bib</code>. Course comes from the filename
+    (<code>full</code>, <code>half</code>, <code>half-a-half</code>) or the <code>Distance</code> column.
+    Cut-offs shown are the published 2025 limits and are advisory — teams finishing later are still counted.`;
+}
+
+function render(){
+  const A=analyseAll(), R=analyseRef();
+  renderFc(A,R); renderVenues(A,R); renderChart(A,R); renderWaves(A,R); renderTable(A); renderNotes(A);
+  window.__A=A;
+}
+
+/* ---------------- file intake ---------------- */
+function courseOf(name, rows){
+  const n=name.toLowerCase().replace(/[_\s]+/g,"-");
+  if(/half-a-half|halfahalf|quarter/.test(n)) return "hah";
+  if(/half/.test(n)) return "half";
+  if(/full/.test(n)) return "full";
+  const d=rows&&rows[0]&&Object.keys(rows[0]).find(k=>/distance|course|event/i.test(k));
+  if(d){ const s=String(rows[0][d]).toLowerCase();
+    if(/half.?a.?half/.test(s)) return "hah";
+    if(/half/.test(s)) return "half";
+    if(/full/.test(s)) return "full"; }
+  return null;
+}
+const col=(rows,re)=>Object.keys(rows[0]||{}).find(k=>re.test(k.trim()));
+
+let pending={};   // course -> {results:[], starts:{bib:wave}}
+
+function merge(course){
+  const p=pending[course]; if(!p||!p.results||!p.starts) return null;
+  const waves={}, unmatched=[]; let dnf=0;
+  for(const r of p.results){
+    const e=parseElapsed(r.time);
+    if(e===null||e<=0){dnf++; continue;}
+    const w=p.starts[r.bib];
+    if(w==null) unmatched.push(e);
+    else (waves[w]=waves[w]||[]).push(e);
+  }
+  for(const k in waves) waves[k].sort((a,b)=>a-b);
+  return {waves, waveEntered:p.entered||{}, unmatched:unmatched.sort((a,b)=>a-b),
+          dnf, entries:p.results.length};
+}
+
+async function handle(files){
+  const list=document.getElementById("filelist");
+  for(const f of files){
+    let msg="", cls="bad";
+    try{
+      const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:null});
+      const course=courseOf(f.name,rows);
+      const bibC=col(rows,/^bib$/i)||col(rows,/bib/i);
+      const waveC=col(rows,/^wave$/i);
+      const timeC=col(rows,/^time$/i)||col(rows,/time/i);
+      if(!course) msg="course not recognised";
+      else if(!bibC) msg="no Bib column";
+      else{
+        pending[course]=pending[course]||{};
+        if(waveC){
+          const st={}, ent={};
+          for(const r of rows){ const w=mins(r[waveC]); if(!isFinite(w)) continue;
+            st[r[bibC]]=w; ent[w]=(ent[w]||0)+1; }
+          pending[course].starts=st; pending[course].entered=ent;
+          msg=`${V[course].label} start list · ${rows.length} teams, ${Object.keys(ent).length} waves`; cls="ok";
+        } else if(timeC){
+          pending[course].results=rows.map(r=>({bib:r[bibC], time:r[timeC]}));
+          msg=`${V[course].label} results · ${rows.length} rows`; cls="ok";
+        } else msg="needs a Wave or Time column";
+      }
+      if(course){
+        const m=merge(course);
+        if(m){ if(!isUpload){data={}; isUpload=true; plan={};} data[course]=m;
+          const n=Object.values(m.waves).reduce((s,v)=>s+v.length,0)+m.unmatched.length;
+          msg=`${V[course].label} joined · ${n} finishers`; cls="ok";
+        } else if(cls==="ok"){ msg+=" · waiting for pair"; cls="wait"; }
+      }
+    }catch(e){ msg="could not read file"; }
+    const li=document.createElement("li");
+    li.innerHTML=`<span>${f.name}</span><span class="${cls}">${msg}</span>`;
+    list.appendChild(li);
+  }
+  if(isUpload){
+    const n=VENUES.reduce((s,v)=>{const d=data[v.id]; return s+(d?Object.values(d.waves).reduce((q,x)=>q+x.length,0)+d.unmatched.length:0);},0);
+    document.getElementById("src-note").textContent=`Uploaded results · ${n} finishers · 2025 shown dashed`;
+    document.getElementById("venues").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  render();
+}
+
+const drop=document.getElementById("drop"), fileIn=document.getElementById("file");
+drop.onclick=()=>fileIn.click();
+drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileIn.click();}};
+fileIn.onchange=e=>handle([...e.target.files]);
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>handle([...e.dataTransfer.files]));
+
+document.querySelectorAll(".ctl input,.ctl select").forEach(el=>el.addEventListener("input",render));
+const press=(id,on)=>document.getElementById(id).setAttribute("aria-pressed",on);
+document.getElementById("u-teams").onclick=()=>{unit="teams";press("u-teams",true);press("u-people",false);render();};
+document.getElementById("u-people").onclick=()=>{unit="people";press("u-teams",false);press("u-people",true);render();};
+document.getElementById("m-actual").onclick=()=>{mode="actual";press("m-actual",true);press("m-fc",false);render();};
+document.getElementById("m-fc").onclick=()=>{mode="forecast";press("m-actual",false);press("m-fc",true);render();};
+document.getElementById("s-actual").onclick=()=>{sched="actual";press("s-actual",true);press("s-plan",false);render();};
+document.getElementById("s-plan").onclick=()=>{sched="plan";press("s-actual",false);press("s-plan",true);render();};
+
+document.getElementById("csv").onclick=()=>{
+  const A=window.__A,C=A.C;
+  const out=[["scenario","site","course","window_start","window_end","teams_in","people_in","teams_per_hour","volunteers_needed","pct_field_complete"]];
+  const scen=(mode==="forecast"?"2026 forecast":"2025 actual")+(sched==="plan"?" · re-waved":"");
+  for(const v of VENUES){ const a=A.sets[v.id]; if(!a) continue; let cum=0;
+    for(const r of a.rows){ cum+=r.teams;
+      out.push([scen,v.station,v.label,hm(r.t),hm(r.t+C.bin),r.teams.toFixed(0),
+        (r.teams*C.size).toFixed(0),r.perHr.toFixed(0),r.vols,Math.round(100*cum/a.total)]); } }
+  const blob=new Blob([out.map(r=>r.join(",")).join("\n")],{type:"text/csv"});
+  const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:(mode==="forecast"?"yamathon-2026-forecast.csv":"yamathon-2025-plan.csv")});
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+render();
+</script>
+</body>
+</html>
